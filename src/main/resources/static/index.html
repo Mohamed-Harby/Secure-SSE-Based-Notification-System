@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4a6cf7;
+            --primary-hover: #3a5ce4;
+            --text-color: #333;
+            --text-light: #666;
+            --bg-color: #f5f7ff;
+            --card-bg: #ffffff;
+            --border-color: #e1e4e8;
+            --success-color: #28a745;
+            --error-color: #dc3545;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            padding: 0;
+            margin: 0;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        header > div {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 500;
+        }
+
+        main {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        input[type="email"],
+        input[type="password"],
+        input[type="text"] {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="email"]:focus,
+        input[type="password"]:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(74, 108, 247, 0.2);
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button.secondary {
+            background-color: #6c757d;
+        }
+
+        button.secondary:hover {
+            background-color: #5a6268;
+        }
+
+        #notificationsList {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .notification {
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .notification:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-time {
+            color: var(--text-light);
+            font-size: 0.85rem;
+            margin-left: 1rem;
+            white-space: nowrap;
+        }
+
+        #userSection {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        #usernameDisplay {
+            font-weight: 500;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .header-actions h2 {
+            margin: 0;
+            flex: 1;
+        }
+
+        #notificationCount {
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            main {
+                padding: 0 1rem;
+                margin: 1rem auto;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            header > div {
+                flex-direction: column;
+                text-align: center;
+                gap: 1rem;
+                padding: 1rem 0;
+            }
+
+            #userSection {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+    <script type="module">
+        import { fetchEventSource } from 'https://cdn.jsdelivr.net/npm/@microsoft/fetch-event-source@2.0.1/+esm';
+        window.fetchEventSource = fetchEventSource;
+    </script>
+</head>
+<body>
+        <header>
+        <div>
+            <h1>🔔 Notification Center</h1>
+            <div id="userSection" style="display: none;">
+                <span id="usernameDisplay"></span>
+                <button onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Login Form -->
+            <div id="loginSection" class="card">
+                <h2>Welcome Back</h2>
+                <p style="color: var(--text-light); margin-bottom: 1.5rem;">Please sign in to continue</p>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit">Sign In</button>
+                    <p style="text-align: center; margin-top: 1rem;">
+                        Don't have an account? <a href="#" onclick="showRegister()" style="color: var(--primary-color); text-decoration: none; font-weight: 500;">Create one</a>
+                    </p>
+                </form>
+                
+                <!-- Register Form (initially hidden) -->
+                <form id="registerForm" class="card" style="display: none;">
+                    <h2>Create Account</h2>
+                    <p style="color: var(--text-light); margin-bottom: 1.5rem;">Join us today</p>
+                    <div class="form-group">
+                        <label for="regName">Full Name</label>
+                        <input type="text" id="regName" placeholder="Enter your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regEmail">Email</label>
+                        <input type="email" id="regEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword">Password</label>
+                        <input type="password" id="regPassword" placeholder="Create a password" required>
+                    </div>
+                    <button type="button" onclick="register()">Create Account</button>
+                    <p style="text-align: center; margin-top: 1rem;">
+                        Already have an account? <a href="#" onclick="showLogin()" style="color: var(--primary-color); text-decoration: none; font-weight: 500;">Sign in</a>
+                    </p>
+                </form>
+            </div>
+
+            <!-- Notification Center (initially hidden) -->
+            <div id="notificationSection" style="display: none;">
+                <div class="card">
+                    <div class="header-actions">
+                        <h2>🔔 Your Notifications</h2>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <span id="notificationCount" style="margin-right: 0.5rem;">0</span>
+                            <button onclick="refreshNotifications()" class="secondary">
+                                <span style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <span>🔄</span> Refresh
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="notificationsList">
+                        <!-- Notifications will be added here dynamically -->
+                        <div style="text-align: center; padding: 2rem; color: var(--text-light);">
+                            No new notifications
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let eventSource = null;
+        const BASE_URL = 'http://localhost:8080/api/v1';
+
+        // DOM Elements
+        const loginSection = document.getElementById('loginSection');
+        const registerForm = document.getElementById('registerForm');
+        const notificationSection = document.getElementById('notificationSection');
+        const userSection = document.getElementById('userSection');
+        const usernameDisplay = document.getElementById('usernameDisplay');
+        const notificationsList = document.getElementById('notificationsList');
+        const notificationCount = document.getElementById('notificationCount');
+
+        // Check if user is already logged in
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            if (token) {
+                // Verify token and get user info
+                fetchUserInfo();
+            }
+        });
+
+        // Login Form Submission
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch(`${BASE_URL}/auth/authenticate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (!response.ok) throw new Error('Login failed');
+                
+                const data = await response.json();
+                localStorage.setItem('token', data.token);
+                await fetchUserInfo();
+                
+            } catch (error) {
+                alert('Login failed. Please check your credentials.');
+                console.error('Login error:', error);
+            }
+        });
+
+        // Register new user
+        async function register() {
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            
+            try {
+                const response = await fetch(`${BASE_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                
+                if (!response.ok) throw new Error('Registration failed');
+                
+                alert('Registration successful! Please login.');
+                showLogin();
+                
+            } catch (error) {
+                alert('Registration failed. Please try again.');
+                console.error('Registration error:', error);
+            }
+        }
+
+        // Fetch user info and setup SSE
+        async function fetchUserInfo() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+
+            try {
+                const response = await fetch(`${BASE_URL}/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to fetch user info');
+
+                const user = await response.json();
+                usernameDisplay.textContent = user.name;
+
+                // Show notification section and hide login
+                loginSection.style.display = 'none';
+                registerForm.style.display = 'none';
+                notificationSection.style.display = 'block';
+                userSection.style.display = 'block';
+
+                // Connect SSE
+                connectSSE();
+
+                // Load initial notifications
+                loadNotifications();
+
+            } catch (error) {
+                console.error('Error fetching user info:', error);
+                logout();
+            }
+        }
+
+        // Connect to SSE
+        function connectSSE() {
+            const token = localStorage.getItem('token');
+
+            eventSource = new fetchEventSource(`${BASE_URL}/notifications/stream`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'text/event-stream'
+                },
+                onopen(response) {
+                    if (response.ok) {
+                        console.log('Connected to SSE');
+                    } else {
+                        console.error('SSE connection failed:', response.status);
+                    }
+                },
+                onmessage(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+
+                        if (event.event === 'notification') {
+                            // Handle new notification
+                            addNotification(data);
+                        } else if (event.event === 'count') {
+                            // Handle count update
+                            updateNotificationCount(data.count);
+                        }
+                    } catch (error) {
+                        console.error('Error parsing SSE message:', error);
+                    }
+                },
+                onerror(error) {
+                    console.error('SSE error:', error);
+                    // Try to reconnect after 5 seconds
+                    setTimeout(() => {
+                        if (eventSource) {
+                            connectSSE();
+                        }
+                    }, 5000);
+                },
+                onclose() {
+                    console.log('SSE connection closed');
+                }
+            });
+        }
+
+        // Load notifications from the server
+        async function loadNotifications() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${BASE_URL}/notifications`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load notifications');
+                
+                const notifications = await response.json();
+                notificationsList.innerHTML = ''; // Clear existing notifications
+                
+                // Update notification count
+                updateNotificationCount(notifications.length);
+                
+                // Add notifications to the list
+                notifications.forEach(notification => {
+                    addNotification(notification);
+                });
+                
+            } catch (error) {
+                console.error('Error loading notifications:', error);
+            }
+        }
+
+        // Add a notification to the UI
+        function addNotification(notification) {
+            const notificationElement = document.createElement('div');
+            notificationElement.innerHTML = `
+                <div>
+                    <h3>${notification.title}</h3>
+                    <p>${notification.message}</p>
+                    <p>${formatTime(notification.timestamp)}</p>
+                    <span>${notification.read ? 'Read' : 'New'}</span>
+                </div>
+            `;
+            notificationsList.prepend(notificationElement);
+        }
+
+        // Update notification count
+        function updateNotificationCount(count) {
+            notificationCount.textContent = count;
+            // Update browser tab title with count
+            document.title = count > 0 
+                ? `(${count}) Notification Center` 
+                : 'Notification Center';
+        }
+
+        // Format timestamp to relative time
+        function formatTime(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffInSeconds = Math.floor((now - date) / 1000);
+            
+            if (diffInSeconds < 60) return 'Just now';
+            if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+            if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+            return date.toLocaleDateString();
+        }
+
+        // Refresh notifications
+        function refreshNotifications() {
+            loadNotifications();
+        }
+
+        // Logout
+        function logout() {
+            if (eventSource) {
+                eventSource.close();
+            }
+            localStorage.removeItem('token');
+            location.reload();
+        }
+
+        // Toggle between login and register forms
+        function showRegister() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+        }
+
+        function showLogin() {
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('loginForm').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
